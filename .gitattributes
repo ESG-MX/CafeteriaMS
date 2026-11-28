@@ -1,0 +1,5 @@
+# Los .bat se guardan en el repositorio con saltos de linea de WINDOWS (CRLF).
+# Sin esto, git los guarda con LF (core.autocrlf) y quien los baja en Linux
+# —el CI— o desde GitHub los recibe con LF: cmd puede ejecutarlos mal, y la
+# prueba lector-huella/instalador.test.js falla en el CI (29-sep-2026).
+*.bat text eol=crlf

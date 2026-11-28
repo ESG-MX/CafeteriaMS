@@ -1,4 +1,18 @@
-﻿@tailwind base;
+﻿/* Inter EMPAQUETADA, no desde Google Fonts.
+   🚨 No es por estética: con el enlace levantado y MUERTO —el caso del 27-ago—
+   un <link> a un CDN se queda colgado y retrasa el primer pintado. La terminal
+   tardaría en abrir por una tipografía. Sin red no debe haber ninguna petición
+   externa en el arranque.
+   Solo los 4 pesos que la interfaz usa y SOLO el subconjunto latino: sin acotar
+   entraban también griego, cirílico y vietnamita — 28 archivos para nada.
+   ⚠️ Nada de lo que se IMPRIME usa Inter: el ticket va en Courier New y las
+   etiquetas en Arial, las dos del sistema. */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -30,12 +44,12 @@ aside nav::-webkit-scrollbar {
 }
 
 /* ── Ticket de impresión térmica 80mm ─────────────────────────── */
-#sdc-ticket {
+#cms-ticket {
   display: none;
 }
 
-/* Preview en pantalla — activado con clase .sdc-ticket-preview */
-#sdc-ticket.sdc-ticket-preview {
+/* Preview en pantalla — activado con clase .cms-ticket-preview */
+#cms-ticket.cms-ticket-preview {
   display: block;
   width: 72mm;
   padding: 3mm;
@@ -53,8 +67,8 @@ aside nav::-webkit-scrollbar {
   body * {
     visibility: hidden;
   }
-  #sdc-ticket,
-  #sdc-ticket * {
+  #cms-ticket,
+  #cms-ticket * {
     visibility: visible;
     -webkit-font-smoothing: none !important;
     -moz-osx-font-smoothing: unset !important;
@@ -64,7 +78,7 @@ aside nav::-webkit-scrollbar {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  #sdc-ticket {
+  #cms-ticket {
     display: block !important;
     position: fixed;
     top: 0;

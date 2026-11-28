@@ -1,0 +1,150 @@
+{
+  "_lee_esto": [
+    "FUENTE ÚNICA de permisos de CafeteriaMS. La leen los dos lados:",
+    "  · client/src/context/permissions.js  (import)",
+    "  · server/lib/permissions.js          (require)",
+    "El cliente decide qué se DIBUJA; el servidor decide qué se PUEDE. Antes esta",
+    "matriz estaba escrita dos veces y se sostenía con una prueba de paridad; ahora",
+    "hay un solo dato y la prueba verifica su integridad.",
+    "",
+    "JSON no admite comentarios, así que el POR QUÉ de cada rol va en su campo",
+    "`nota` — es dato, viaja con la matriz y no se puede separar de ella.",
+    "",
+    "⚠️ Al agregar un ROL hay que tocar además: el CHECK de users.role en",
+    "server/db.js (creación y migración) y ROLE_BADGE en client/src/layout/",
+    "AppLayout.jsx. `npm test` reclama el primero; el segundo solo sale sin",
+    "etiqueta. Al agregar una PANTALLA: aquí primero, luego NAV_GROUPS, la ruta",
+    "en App.jsx y el guard requireFeature en la ruta del servidor.",
+    "",
+    "💲 `precios_en_dual` (obligatorio en cada rol, boolean): ¿este rol VE los precios de las",
+    "comidas en la pantalla de una unidad DUAL SIMPLE (comedor + hospital, formato simple)? Solo",
+    "cuenta ahí; en cualquier otra unidad todos los ven. Es una regla VISUAL: la API y la copia",
+    "local siguen llevando el precio. Un rol nuevo debe declararlo (npm test lo reclama): con",
+    "false queda sin precios en las duales, que es el lado seguro. El ticket en pantalla y el",
+    "impreso van por OTRA regla (ocultaPrecioDeTicket): en dual simple no lo ve NADIE.",
+    "",
+    "👁️ `solo_lectura` y `empresas_asignadas` (opcionales, boolean) son banderas del rol, no listas",
+    "de nombres: el servidor las lee con esSoloLectura()/tieneEmpresasAsignadas() y el cliente con",
+    "las mismas funciones. Hoy solo las lleva super_consulta."
+  ],
+
+  "features": {
+    "DASHBOARD": "dashboard",
+    "SCANNER": "scanner",
+    "COMANDAS": "comandas",
+    "CENSO": "censo",
+    "VALES": "vales",
+    "COCINA": "cocina",
+    "POS": "pos",
+    "CLIENTES": "clientes",
+    "SERVICIOS": "servicios",
+    "DIETAS": "dietas",
+    "PRODUCTOS": "productos",
+    "EMPLEADOS": "empleados",
+    "CONSUMO": "consumo",
+    "HISTORIAL": "historial",
+    "HISTORIAL_COMANDAS": "historial-comandas",
+    "RECEPCION": "recepcion",
+    "EXTRAORDINARIOS": "extraordinarios",
+    "REPORTES": "reportes",
+    "VENTAS": "ventas",
+    "TICKETS": "tickets",
+    "CORTE": "corte",
+    "CONFIGURACION": "configuracion",
+    "USUARIOS": "usuarios",
+    "BITACORA": "bitacora",
+    "MENUS": "menus"
+  },
+
+  "_nota_historial_comandas": "'historial-comandas' es CONSULTA (rango de fechas), no operación. Es feature aparte de 'comandas' y de 'cocina' a propósito: Cocina corre en un kiosco de contraseña compartida y no debe alcanzar meses de datos históricos. Lo ven el gestor del hospital, el capturista (verificar lo que envió) y el ADC (reconciliar contra facturación). Solo aplica a unidades hospital: canSee() lo esconde en comedor y retail.",
+
+  "_nota_menus": "MENUS está catalogado pero NINGÚN rol lo tiene: /menus es inalcanzable a propósito. El menú del día vive en la app Pick & Go, que consume la misma SQL pero no este código. Se queda en el catálogo para que la ruta no dispare 'feature desconocido'.",
+
+  "_tipos_de_cuenta": [
+    "`tipo` responde QUÉ ES la cuenta:",
+    "  · operador   — persona del operador. Correo del tenant M365 → candidata a SSO/MFA.",
+    "  · cliente — persona del cliente. Contraseña local; nadie le exige correo.",
+    "  · kiosco  — TERMINAL COMPARTIDA, no una persona.",
+    "",
+    "⚠️ NO es el organigrama. Son dos ejes colapsados en uno: la ORGANIZACIÓN",
+    "(el operador o cliente) y la NATURALEZA de la credencial (persona o terminal).",
+    "`scanner` lo opera personal DE OPERADOR y aun así es 'kiosco': lo que decide su",
+    "trato es que la contraseña se comparte, no para quién trabaja quien la usa.",
+    "Se colapsaron porque hoy nada consume la organización de una cuenta compartida.",
+    "El día que los operadores tengan cuenta nominal propia, ese caso separa los",
+    "dos ejes — y ENTONCES se parte el campo, con el caso real enfrente.",
+    "",
+    "🚨 `kiosco` es el que importa: NO lleva nombre ni correo, y NO se rutea a SSO",
+    "(un TOTP compartido entre tres personas deja de ser un segundo factor). Si",
+    "pudiera tener nombre, el comprobante de recepción de charolas (Frente 3)",
+    "atribuiría una entrega a una máquina como si fuera alguien — justo lo que ese",
+    "módulo evita. También es el único exento del cierre por inactividad",
+    "(ver useKeepAlive).",
+    "",
+    "Va aquí y NO como columna en `users` porque hoy se deriva 1:1 del rol: una",
+    "columna permitiría role='scanner' con tipo='operador', que no significa nada."
+  ],
+
+  "roles": {
+    "super_admin": {
+      "tipo": "operador",
+      "precios_en_dual": true,
+      "nota": "Acceso total. La lista es EXPLÍCITA a propósito (no 'todos los features'): así, catalogar una pantalla nueva no se la concede a nadie por accidente.",
+      "features": [
+        "dashboard", "scanner", "comandas", "censo", "vales", "cocina", "pos",
+        "clientes", "servicios", "dietas", "productos", "empleados",
+        "consumo", "historial", "historial-comandas", "recepcion", "extraordinarios",
+        "reportes", "ventas", "tickets", "corte",
+        "configuracion", "usuarios", "bitacora"
+      ]
+    },
+
+    "super_consulta": {
+      "tipo": "operador",
+      "precios_en_dual": true,
+      "solo_lectura": true,
+      "empresas_asignadas": true,
+      "nota": "Persona del operador que CONSULTA varias empresas, sin operar ninguna: Administración, Reportes y Sistema de super_admin, sin Usuarios y sin el grupo Operaciones (dashboard, scanner, comandas, censo, vales, cocina, recepción, extraordinarios, POS). `solo_lectura`: el servidor rechaza todo lo que no sea GET fuera de /api/auth (middleware auth). `empresas_asignadas`: sus empresas viven en la tabla user_clients (las asigna super_admin) y trabaja con UNA a la vez, la del token; cambia de una a otra con POST /auth/switch-client, que valida contra esa tabla. Al ser tipo 'operador' entra a SSO y MFA. Como el token lleva una sola empresa, scopeClient la trata como a un admin_empresa: nunca puede pedir otra por query.",
+      "features": [
+        "clientes", "servicios", "dietas", "productos", "empleados",
+        "consumo", "historial", "historial-comandas", "reportes",
+        "configuracion", "bitacora"
+      ]
+    },
+
+    "admin_empresa": {
+      "tipo": "cliente",
+      "precios_en_dual": true,
+      "nota": "Gestor de SU unidad. Lleva empleados y asignación de servicios, y ve su consumo (lectura). NO ve precios de catálogo, métodos de cobro, scanner ni descarga reportes oficiales. Varias de estas se condicionan además por tipo de unidad en canSee(): 'comandas' solo en hospital, 'dietas' solo en hospital con manages_diets=1, y en hospital se le ocultan 'empleados', 'servicios' y 'consumo' (no hay plantilla que cobre, el catálogo de facturación lo lleva el operador, y Consumo lee `purchases` —cobros de comedor— que en un hospital está siempre vacío: su equivalente es 'historial-comandas'). 'dashboard' es el tablero de su propia unidad: Dashboard.jsx despacha por client_type y las tres variantes esconden el selector de empresa detrás de super_admin.",
+      "features": ["dashboard", "empleados", "servicios", "comandas", "censo", "dietas", "consumo", "historial-comandas", "extraordinarios", "bitacora"]
+    },
+
+    "scanner": {
+      "tipo": "kiosco",
+      "precios_en_dual": false,
+      "nota": "Terminal de COBRO del comedor. Solo comedor: en una unidad de hospital no ve nada (cae en SinAcceso). La Cocina del hospital es el rol `cocina`; hasta oct-2026 este mismo rol hacía las dos cosas según el tipo de unidad, y eso no alcanza en una unidad dual (comedor + hospital), donde hace falta una terminal de cada módulo. Es la credencial más débil del sistema —contraseña compartida, equipo accesible— por eso no alcanza historial, reportes ni empleados. Excepción documentada: sí lee /employees/biometric-templates, que el cobro biométrico necesita.",
+      "features": ["scanner"]
+    },
+
+    "cocina": {
+      "tipo": "kiosco",
+      "precios_en_dual": false,
+      "nota": "Terminal de COCINA del hospital: tablero de comandas del día y auto-impresión de tickets o etiquetas. Es un kiosco igual que `scanner` (contraseña compartida, equipo en cocina, sin nombre ni correo, exento del cierre por inactividad y con gracia de renovación). Solo hospital: en comedor no ve nada. Existe aparte de `scanner` para que una unidad dual pueda tener una terminal de cada módulo, y para que el servidor —que valida por ROL— separe cobro y cocina sin una regla más: un `cocina` no alcanza /cobro y un `scanner` no alcanza las comandas. NO alcanza historial de comandas, reportes ni empleados.",
+      "features": ["cocina"]
+    },
+
+    "comandas": {
+      "tipo": "cliente",
+      "precios_en_dual": false,
+      "nota": "Capturista de hospital. Registra comandas y ve el tablero del día. En unidades con censo también lleva el padrón de pacientes (altas/bajas) y es quien REVISA las comandas propuestas antes de que pasen a cocina — por eso trae 'censo'. Aterriza en /comandas, no en el tablero (ver LANDING en App.jsx).",
+      "features": ["dashboard", "comandas", "censo", "historial-comandas"]
+    },
+
+    "adc": {
+      "tipo": "operador",
+      "precios_en_dual": true,
+      "nota": "Cuenta operativa que cobra y administra: además del Scanner, baja reportes, consulta el historial y gestiona los métodos de cobro. En hospital ve además 'cocina': es quien captura los vales y necesita verificar que lo autorizado llegó al tablero de cocina y salió con su cargo. En HOSPITAL su trabajo son los 'vales': la comida extraordinaria que el hospital autoriza por escrito (alta de urgencia) y que el capturista NO puede registrar — así toda excepción queda respaldada por un papel firmado y por la cuenta que lo recibió. Tiene 'dashboard' para el pulso del día; aterriza en /scanner porque en comedor es una terminal de cobro.",
+      "features": ["dashboard", "scanner", "cocina", "vales", "historial", "historial-comandas", "recepcion", "reportes", "configuracion"]
+    }
+  }
+}

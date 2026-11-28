@@ -1,364 +1,172 @@
-const express = require('express');
-const router = express.Router();
-const multer = require('multer');
-const XLSX   = require('xlsx');
-const db     = require('../db');
-const { auth, scopeClient } = require('../middleware/auth');
+// ─────────────────────────────────────────────────────────────────────────
+// ROUTE de empleados — capa HTTP delgada. Lógica en services/employees.service,
+// SQL en repositories/employees.repo. multer (subida de archivos) vive aquí
+// porque es una preocupación de transporte HTTP.
+// ─────────────────────────────────────────────────────────────────────────
+const express = require('express')
+const router  = express.Router()
+const { responderError } = require('../lib/errorSeguro')
+const multer  = require('multer')
+const { auth, scopeClient } = require('../middleware/auth')
+const { F, requireFeature } = require('../lib/permissions')
+const service = require('../services/employees.service')
+const { logAudit } = require('../lib/audit')
+const { soloXlsx } = require('../lib/archivosExcel')
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB máximo
-  fileFilter: (req, file, cb) => {
-    const allowed = ['.xlsx', '.xls', '.csv']
-    const ext = require('path').extname(file.originalname).toLowerCase()
-    if (allowed.includes(ext)) cb(null, true)
-    else cb(new Error('Solo se permiten archivos .xlsx, .xls o .csv'))
-  }
-});
+  fileFilter: soloXlsx    // solo .xlsx: ver lib/archivosExcel.js
+})
 
-// Todos los endpoints de empleados requieren autenticación
-router.use(auth);
+router.use(auth)
 
-// ── Descargar plantilla Excel para carga masiva ───────────────────
-router.get('/template', (req, res) => {
-  const wb = XLSX.utils.book_new();
+const fail = (res, e) => responderError(res, e, 500, e.extra)
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const sendXlsx = (res, { buffer, filename }) => {
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+  res.setHeader('Content-Type', XLSX_MIME)
+  res.send(buffer)
+}
 
-  // Datos de ejemplo para que el cliente sepa cómo llenar
-  const data = [
-    { Numero: 'EMP-001', Nombre: 'Juan Pérez',   Email: 'juan@empresa.com',  Departamento: 'Producción',     Puesto: 'Operador'  },
-    { Numero: 'EMP-002', Nombre: 'María García',  Email: 'maria@empresa.com', Departamento: 'Administración', Puesto: 'Analista'  },
-    { Numero: 'EMP-003', Nombre: 'Carlos López',  Email: '',                  Departamento: 'Logística',      Puesto: 'Supervisor'},
-  ];
-
-  const ws = XLSX.utils.json_to_sheet(data);
-
-  // Ancho de columnas
-  ws['!cols'] = [
-    { wch: 15 }, // Numero
-    { wch: 25 }, // Nombre
-    { wch: 30 }, // Email
-    { wch: 22 }, // Departamento
-    { wch: 22 }, // Puesto
-  ];
-
-  XLSX.utils.book_append_sheet(wb, ws, 'Empleados');
-  const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-
-  res.setHeader('Content-Disposition', 'attachment; filename="plantilla_empleados.xlsx"');
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.send(buf);
-});
-
-// ── Empleados + acceso a servicios en una sola consulta (evita N+1) ─
-router.get('/with-services', async (req, res) => {
-  const clientId = scopeClient(req) || req.query.client_id;
-  if (!clientId) return res.status(400).json({ error: 'client_id requerido' });
+// ⚠️ Plantillas biométricas — va ANTES del guard general (y antes de /:id).
+// La consume el Scanner de COBRO para identificar 1:N, no la pantalla de
+// Empleados: el rol `scanner` no tiene el feature `empleados` y quedaría
+// fuera. Devuelve solo id + plantilla, no el expediente del empleado.
+// 🔒 SOLO el feature del cobro (SCANNER): antes también lo tenía EMPLEADOS, o sea el
+// admin de la empresa podía bajar las huellas de toda su plantilla, y esa pantalla no
+// las usa (solo escribe/borra la de un empleado, y ve `has_biometric`).
+router.get('/biometric-templates', requireFeature(F.SCANNER), async (req, res) => {
   try {
-    const employees = await db.allAsync(
-      `SELECT id, employee_number, name FROM employees WHERE client_id=? AND active=1 ORDER BY name`,
-      [clientId]
-    );
-    const access = await db.allAsync(
-      `SELECT esa.employee_id, esa.service_type_id, esa.enabled, esa.daily_limit, esa.weekly_limit
-       FROM employee_service_access esa
-       JOIN employees e ON esa.employee_id = e.id
-       WHERE e.client_id=?`,
-      [clientId]
-    );
-    // Indexar acceso por employee_id
-    const accessMap = {};
-    for (const row of access) {
-      if (!accessMap[row.employee_id]) accessMap[row.employee_id] = [];
-      accessMap[row.employee_id].push(row);
-    }
-    const result = employees.map(e => ({ ...e, services: accessMap[e.id] || [] }));
-    res.json(result);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    res.json(await service.biometricTemplates(scopeClient(req) || req.query.client_id))
+  } catch (e) { fail(res, e) }
+})
+
+// De aquí en adelante todo pertenece a la pantalla de Empleados.
+router.use(requireFeature(F.EMPLEADOS))
+
+// Descargar plantilla Excel para carga masiva
+router.get('/template', async (req, res) => {
+  try { sendXlsx(res, await service.templateBuffer({ conIdLector: service.puedeIdLector(req.user.role) })) } catch (e) { fail(res, e) }
+})
+
+// Empleados + acceso a servicios en una sola consulta (evita N+1)
+router.get('/with-services', async (req, res) => {
+  try {
+    res.json(await service.listWithServices(scopeClient(req) || req.query.client_id))
+  } catch (e) { fail(res, e) }
+})
 
 router.get('/', async (req, res) => {
-  const clientId = scopeClient(req);
-  let q = `SELECT e.*, c.name as client_name, r.rfid_code
-           FROM employees e
-           LEFT JOIN clients c ON e.client_id = c.id
-           LEFT JOIN rfid_cards r ON r.employee_id = e.id AND r.active = 1`;
-  const params = [];
-  if (clientId) { q += ' WHERE e.client_id = ?'; params.push(clientId); }
-  q += ' ORDER BY e.name';
   try {
-    res.json(await db.allAsync(q, params));
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    res.json(await service.list(scopeClient(req)))
+  } catch (e) { fail(res, e) }
+})
 
-// ── Descargar plantilla de servicios con empleados y estado actual ─
+// Descargar plantilla de servicios con empleados y estado actual
 router.get('/services-template', async (req, res) => {
-  const clientId = scopeClient(req) || req.query.client_id;
-  if (!clientId) return res.status(400).json({ error: 'Cliente requerido' });
   try {
-    const employees = await db.allAsync(
-      'SELECT id, employee_number, name FROM employees WHERE client_id=? AND active=1 ORDER BY name',
-      [clientId]
-    );
-    const services = await db.allAsync(
-      `SELECT st.id, st.name FROM service_types st
-       JOIN client_services cs ON cs.service_type_id = st.id
-       WHERE cs.client_id=? AND cs.active=1 AND st.active=1 ORDER BY st.id`,
-      [clientId]
-    );
-    const accessRows = await db.allAsync(
-      `SELECT esa.* FROM employee_service_access esa
-       JOIN employees e ON esa.employee_id = e.id
-       WHERE e.client_id=?`, [clientId]
-    );
-    const accessMap = {};
-    for (const row of accessRows) {
-      if (!accessMap[row.employee_id]) accessMap[row.employee_id] = {};
-      accessMap[row.employee_id][row.service_type_id] = row;
-    }
-
-    const data = employees.map(emp => {
-      const row = { Numero: emp.employee_number, Nombre: emp.name || '' };
-      for (const svc of services) {
-        const acc = accessMap[emp.id]?.[svc.id];
-        row[svc.name]                      = acc ? (acc.enabled ? 'SI' : 'NO') : 'SI';
-        row[`${svc.name}_LimiteDia`]       = acc?.daily_limit  ?? 0;
-        row[`${svc.name}_LimiteSemana`]    = acc?.weekly_limit ?? 0;
-      }
-      return row;
-    });
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(data);
-
-    const cols = [{ wch: 15 }, { wch: 25 }];
-    services.forEach(() => { cols.push({ wch: 14 }, { wch: 13 }, { wch: 15 }); });
-    ws['!cols'] = cols;
-
-    XLSX.utils.book_append_sheet(wb, ws, 'Servicios');
-    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-    res.setHeader('Content-Disposition', 'attachment; filename="servicios_empleados.xlsx"');
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.send(buf);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    sendXlsx(res, await service.servicesTemplateBuffer(scopeClient(req) || req.query.client_id))
+  } catch (e) { fail(res, e) }
+})
 
 router.get('/:id', async (req, res) => {
   try {
-    const emp = await db.getAsync(`
-      SELECT e.*, c.name as client_name
-      FROM employees e LEFT JOIN clients c ON e.client_id = c.id
-      WHERE e.id = ?`, [req.params.id]);
-    if (!emp) return res.status(404).json({ error: 'Empleado no encontrado' });
-    // Verificar que el empleado pertenece a la empresa del usuario
-    const clientId = scopeClient(req);
-    if (clientId && emp.client_id !== Number(clientId))
-      return res.status(403).json({ error: 'Sin acceso a este empleado' });
-    emp.rfid_cards = await db.allAsync('SELECT * FROM rfid_cards WHERE employee_id = ? ORDER BY assigned_at DESC', [emp.id]);
-    emp.services = await db.allAsync(`
-      SELECT esa.*, st.name as service_name
-      FROM employee_service_access esa
-      JOIN service_types st ON esa.service_type_id = st.id
-      WHERE esa.employee_id = ?`, [emp.id]);
-    res.json(emp);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    res.json(await service.getOne(req.params.id, scopeClient(req)))
+  } catch (e) { fail(res, e) }
+})
 
 router.post('/', async (req, res) => {
-  const { employee_number, name, email, department, position } = req.body;
-  // client_id siempre del token (no del body) — previene spoofing
-  const clientId = scopeClient(req) || req.body.client_id;
-  if (!employee_number || !clientId) return res.status(400).json({ error: 'Número de empleado y cliente requeridos' });
   try {
-    const r = await db.runAsync(
-      'INSERT INTO employees (employee_number, name, email, department, position, client_id) VALUES (?, ?, ?, ?, ?, ?)',
-      [employee_number, name || null, email || null, department || null, position || null, clientId]
-    );
-    res.json({ id: r.lastID });
-  } catch (e) { res.status(400).json({ error: 'Número de empleado ya existe para este cliente' }); }
-});
+    const clientId = scopeClient(req) || req.body.client_id
+    const result = await service.create({ clientId, body: req.body, role: req.user.role })
+    logAudit(req, {
+      action: 'employee.create', entity_type: 'employee', entity_id: result?.id ?? null,
+      client_id: clientId || null,
+      summary: `Dio de alta al empleado "${req.body.name || req.body.employee_number}" (No. ${req.body.employee_number})`,
+    })
+    res.json(result)
+  } catch (e) { fail(res, e) }
+})
 
 router.put('/:id', async (req, res) => {
-  const { employee_number, name, email, department, position, active } = req.body;
-  // Forzar client_id del token — no se puede reasignar un empleado a otra empresa
-  const clientId = scopeClient(req) || req.body.client_id;
   try {
-    await db.runAsync(
-      'UPDATE employees SET employee_number=?, name=?, email=?, department=?, position=?, client_id=?, active=? WHERE id=?',
-      [employee_number, name, email, department, position, clientId, active ?? 1, req.params.id]
-    );
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    const clientId = scopeClient(req) || req.body.client_id
+    // Estado previo: permite distinguir una baja/reactivación de una edición
+    // normal. Si falla la lectura, se degrada a 'editó' sin romper el update.
+    const before = await service.getOne(req.params.id, scopeClient(req)).catch(() => null)
+    const result = await service.update({ id: req.params.id, clientId, body: req.body, role: req.user.role, scope: scopeClient(req) })
 
-router.post('/:id/rfid', async (req, res) => {
-  const { rfid_code } = req.body;
-  if (!rfid_code) return res.status(400).json({ error: 'Código RFID requerido' });
+    const nowActive = req.body.active
+    const act  = (nowActive == 0 && before?.active != 0) ? 'employee.deactivate'
+               : (nowActive == 1 && before?.active == 0) ? 'employee.activate'
+               : 'employee.update'
+    const verb = act === 'employee.deactivate' ? 'Dio de baja'
+               : act === 'employee.activate'   ? 'Reactivó'
+               : 'Editó'
+    logAudit(req, {
+      action: act, entity_type: 'employee', entity_id: Number(req.params.id),
+      client_id: (clientId || before?.client_id) || null,
+      summary: `${verb} al empleado "${req.body.name || before?.name || `#${req.params.id}`}"` +
+        // El id del lector es la llave del cobro por terminal: si cambia, que quede dicho.
+        (result.id_lector
+          ? ` · ID de lector: ${result.id_lector.antes ?? '(vacío)'} → ${result.id_lector.despues ?? '(vacío)'}`
+          : ''),
+    })
+    res.json(result)
+  } catch (e) { fail(res, e) }
+})
+
+// Guardar plantilla biométrica (admin)
+router.put('/:id/biometric', async (req, res) => {
   try {
-    await db.runAsync('UPDATE rfid_cards SET active=0, unassigned_at=CURRENT_TIMESTAMP WHERE employee_id=? AND active=1', [req.params.id]);
-    await db.runAsync('UPDATE rfid_cards SET active=0, unassigned_at=CURRENT_TIMESTAMP WHERE rfid_code=? AND active=1', [rfid_code]);
-    await db.runAsync('INSERT INTO rfid_cards (rfid_code, employee_id) VALUES (?, ?)', [rfid_code, req.params.id]);
-    res.json({ ok: true });
-  } catch (e) { res.status(400).json({ error: e.message }); }
-});
+    res.json(await service.setBiometric({ id: req.params.id, scope: scopeClient(req), template: req.body.biometric_template }))
+  } catch (e) { fail(res, e) }
+})
 
-// ── Acceso individual a servicios (reemplaza /limits) ────────────
+// Borrar plantilla biométrica
+router.delete('/:id/biometric', async (req, res) => {
+  try {
+    res.json(await service.clearBiometric({ id: req.params.id, scope: scopeClient(req) }))
+  } catch (e) { fail(res, e) }
+})
+
+// Acceso individual a servicios
 router.put('/:id/services', async (req, res) => {
-  // body: [{ service_type_id, enabled, daily_limit, weekly_limit }, ...]
-  const entries = Array.isArray(req.body) ? req.body : [req.body];
   try {
-    for (const { service_type_id, enabled = 1, daily_limit = 0, weekly_limit = 0 } of entries) {
-      await db.runAsync(
-        `MERGE INTO employee_service_access AS t
-         USING (SELECT ? AS employee_id, ? AS service_type_id,
-                       ? AS enabled, ? AS daily_limit, ? AS weekly_limit) AS s
-         ON t.employee_id = s.employee_id AND t.service_type_id = s.service_type_id
-         WHEN MATCHED THEN
-           UPDATE SET enabled=s.enabled, daily_limit=s.daily_limit, weekly_limit=s.weekly_limit
-         WHEN NOT MATCHED THEN
-           INSERT (employee_id,service_type_id,enabled,daily_limit,weekly_limit)
-           VALUES (s.employee_id,s.service_type_id,s.enabled,s.daily_limit,s.weekly_limit);`,
-        [req.params.id, service_type_id, enabled ? 1 : 0, daily_limit || 0, weekly_limit || 0]
-      );
-    }
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    res.json(await service.saveServices(req.params.id, req.body, scopeClient(req)))
+  } catch (e) { fail(res, e) }
+})
 
-// ── Carga masiva de acceso a servicios ───────────────────────────
+// Carga masiva de acceso a servicios (JSON)
 router.post('/services/bulk', async (req, res) => {
-  // body: [{ employee_id, service_type_id, enabled, daily_limit, weekly_limit }]
-  const entries = Array.isArray(req.body) ? req.body : [];
   try {
-    for (const { employee_id, service_type_id, enabled = 1, daily_limit = 0, weekly_limit = 0 } of entries) {
-      await db.runAsync(
-        `MERGE INTO employee_service_access AS t
-         USING (SELECT ? AS employee_id, ? AS service_type_id,
-                       ? AS enabled, ? AS daily_limit, ? AS weekly_limit) AS s
-         ON t.employee_id = s.employee_id AND t.service_type_id = s.service_type_id
-         WHEN MATCHED THEN
-           UPDATE SET enabled=s.enabled, daily_limit=s.daily_limit, weekly_limit=s.weekly_limit
-         WHEN NOT MATCHED THEN
-           INSERT (employee_id,service_type_id,enabled,daily_limit,weekly_limit)
-           VALUES (s.employee_id,s.service_type_id,s.enabled,s.daily_limit,s.weekly_limit);`,
-        [employee_id, service_type_id, enabled ? 1 : 0, daily_limit || 0, weekly_limit || 0]
-      );
-    }
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+    res.json(await service.bulkServices(req.body, scopeClient(req)))
+  } catch (e) { fail(res, e) }
+})
 
-// ── Subir Excel de servicios ──────────────────────────────────────
+// Subir Excel de servicios
 router.post('/services-bulk-upload', upload.single('file'), async (req, res) => {
-  const clientId = scopeClient(req) || req.body.client_id;
-  if (!clientId) return res.status(400).json({ error: 'Cliente requerido' });
-  if (!req.file)  return res.status(400).json({ error: 'Archivo requerido' });
   try {
-    const services = await db.allAsync(
-      `SELECT st.id, st.name FROM service_types st
-       JOIN client_services cs ON cs.service_type_id = st.id
-       WHERE cs.client_id=? AND cs.active=1 AND st.active=1`, [clientId]
-    );
-    const wb   = XLSX.read(req.file.buffer, { type: 'buffer' });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-    let updated = 0; const errors = [];
+    res.json(await service.servicesBulkUpload({
+      clientId: scopeClient(req) || req.body.client_id, fileBuffer: req.file?.buffer,
+    }))
+  } catch (e) { fail(res, e) }
+})
 
-    for (const row of rows) {
-      const empNum = String(row['Numero'] || '').trim();
-      if (!empNum) continue;
-      const emp = await db.getAsync(
-        'SELECT id FROM employees WHERE employee_number=? AND client_id=? AND active=1',
-        [empNum, clientId]
-      );
-      if (!emp) { errors.push(`Empleado ${empNum} no encontrado`); continue; }
-
-      for (const svc of services) {
-        const val     = String(row[svc.name] || 'SI').trim().toUpperCase();
-        const enabled = val === 'SI' || val === '1' || val === 'TRUE' ? 1 : 0;
-        const daily   = parseInt(row[`${svc.name}_LimiteDia`])   || 0;
-        const weekly  = parseInt(row[`${svc.name}_LimiteSemana`]) || 0;
-        await db.runAsync(
-          `MERGE INTO employee_service_access AS t
-           USING (SELECT ? AS employee_id, ? AS service_type_id,
-                         ? AS enabled, ? AS daily_limit, ? AS weekly_limit) AS s
-           ON t.employee_id = s.employee_id AND t.service_type_id = s.service_type_id
-           WHEN MATCHED THEN
-             UPDATE SET enabled=s.enabled, daily_limit=s.daily_limit, weekly_limit=s.weekly_limit
-           WHEN NOT MATCHED THEN
-             INSERT (employee_id,service_type_id,enabled,daily_limit,weekly_limit)
-             VALUES (s.employee_id,s.service_type_id,s.enabled,s.daily_limit,s.weekly_limit);`,
-          [emp.id, svc.id, enabled, daily, weekly]
-        );
-      }
-      updated++;
-    }
-    res.json({ updated, errors });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
+// Subir Excel de empleados (alta/actualización masiva)
 router.post('/bulk-upload', upload.single('file'), async (req, res) => {
-  const client_id = scopeClient(req) || req.body.client_id;
-  if (!client_id) return res.status(400).json({ error: 'Cliente requerido' });
-  if (!req.file)  return res.status(400).json({ error: 'Archivo requerido' });
-
-  // mode=upsert → solo agregar/actualizar (seguro para tandas, default)
-  // mode=replace → dar de baja a los que no estén en el archivo (lista completa)
-  const mode = req.body.mode === 'replace' ? 'replace' : 'upsert';
-
-  const wb   = XLSX.read(req.file.buffer, { type: 'buffer' });
-  const ws   = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-
-  const results = { created: 0, updated: 0, deactivated: 0, mode, errors: [] };
-  const uploadedNumbers = new Set();
-
   try {
-    for (const row of rows) {
-      const empNum = String(row['Numero'] || row['NumeroEmpleado'] || row['numero_empleado'] || row['employee_number'] || '').trim();
-      if (!empNum) { results.errors.push('Fila sin número de empleado'); continue; }
-      uploadedNumbers.add(empNum);
+    const clientId = scopeClient(req) || req.body.client_id
+    const r = await service.bulkUpload({ clientId, fileBuffer: req.file?.buffer, mode: req.body.mode, role: req.user.role })
+    const errs = r?.errors?.length ? `, ${r.errors.length} con error` : ''
+    const ids = r?.ids ? `, ${r.ids} ID biométrico(s) escritos` : ''
+    logAudit(req, {
+      action: 'employee.bulk_upload', entity_type: 'employee', client_id: clientId || null,
+      summary: `Carga masiva de empleados (${r?.mode || 'agregar'}): ${r?.created ?? 0} creados, ${r?.updated ?? 0} actualizados, ${r?.deactivated ?? 0} dados de baja${ids}${errs}`,
+    })
+    res.json(r)
+  } catch (e) { fail(res, e) }
+})
 
-      const name       = String(row['Nombre']       || row['nombre']       || row['name']        || '').trim() || null;
-      const email      = String(row['Email']        || row['email']        || row['correo']      || '').trim() || null;
-      const department = String(row['Departamento'] || row['departamento'] || row['department']  || '').trim() || null;
-      const position   = String(row['Puesto']       || row['puesto']       || row['position']    || '').trim() || null;
-
-      const existing = await db.getAsync(
-        'SELECT id FROM employees WHERE employee_number=? AND client_id=?',
-        [empNum, client_id]
-      );
-      if (existing) {
-        await db.runAsync(
-          'UPDATE employees SET name=?, email=?, department=?, position=?, active=1 WHERE id=?',
-          [name, email, department, position, existing.id]
-        );
-        results.updated++;
-      } else {
-        try {
-          await db.runAsync(
-            'INSERT INTO employees (employee_number, name, email, department, position, client_id) VALUES (?, ?, ?, ?, ?, ?)',
-            [empNum, name, email, department, position, client_id]
-          );
-          results.created++;
-        } catch (e) { results.errors.push(`Error en empleado ${empNum}: ${e.message}`); }
-      }
-    }
-
-    // Solo en modo replace: dar de baja a los que no estén en el archivo
-    if (mode === 'replace') {
-      const active = await db.allAsync(
-        'SELECT id, employee_number FROM employees WHERE client_id=? AND active=1',
-        [client_id]
-      );
-      for (const emp of active) {
-        if (!uploadedNumbers.has(emp.employee_number)) {
-          await db.runAsync('UPDATE employees SET active=0 WHERE id=?', [emp.id]);
-          results.deactivated++;
-        }
-      }
-    }
-
-    res.json(results);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-module.exports = router;
+module.exports = router

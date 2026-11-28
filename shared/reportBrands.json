@@ -1,0 +1,45 @@
+{
+  "_lee_esto": [
+    "FUENTE ÚNICA de la identidad visual por cliente. La leen los dos lados:",
+    "  · server/lib/excelBrand.js       (Excel: logo incrustado + paleta)",
+    "  · client/src/config/brands.js    (barra superior: logo del cliente)",
+    "",
+    "`logo` es la RUTA PÚBLICA: el navegador la pide tal cual y el servidor la",
+    "resuelve contra client/public para incrustarla en el Excel. Un solo archivo",
+    "por marca — tenerlo también en server/assets eran dos que se desincronizan.",
+    "",
+    "`ratio` = ancho/alto del PNG, para no deformarlo al incrustarlo en Excel.",
+    "`mostrarEnBarra` = si el logo aparece en la barra superior de la app.",
+    "",
+    "La paleta de 'demo-c' se extrajo de SU conciliación real (junio 2026):",
+    "son los colores que ellos ya usan, así que el entregable se lee como suyo.",
+    "",
+    "Al agregar una marca: entrada aquí + el PNG en client/public/logos/.",
+    "excelBrand.test.js verifica que el archivo de CADA marca exista."
+  ],
+
+  "brands": {
+    "operador": {
+      "label": "CafeteriaMS",
+      "logo": "/logo-horizontal.png",
+      "ratio": 3.55,
+      "mostrarEnBarra": false,
+      "titulo": "0F172A",
+      "cliente": "6366F1",
+      "acento": "6366F1",
+      "seccion": "0F172A",
+      "suave": "F2F4F7"
+    },
+    "demo-c": {
+      "label": "Hospital Demo C",
+      "logo": "/logos/demo-c.png",
+      "ratio": 1,
+      "mostrarEnBarra": true,
+      "titulo": "0F243E",
+      "cliente": "17365D",
+      "acento": "C6D9F0",
+      "seccion": "0F243E",
+      "suave": "EAF0F8"
+    }
+  }
+}

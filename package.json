@@ -7,11 +7,14 @@
   "scripts": {
     "dev": "concurrently \"node server/index.js\" \"npm --prefix client run dev\"",
     "start": "node server/index.js",
-    "build": "npm --prefix client install && npm --prefix client run build"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "puente:empaquetar": "node puente-lector/empaquetar.js",
+    "build": "npm --prefix client install && npm --prefix client run build",
+    "sincronizar-sdc": "node scripts/sincronizar-sdc"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "concurrently": "^8.2.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "exceljs": "^4.4.0",
@@ -19,9 +22,14 @@
     "express-rate-limit": "^8.5.2",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.2",
+    "jszip": "^3.10.1",
     "mssql": "^10.0.4",
     "multer": "^1.4.5-lts.1",
-    "ws": "^8.21.0",
-    "xlsx": "^0.18.5"
+    "qrcode": "^1.5.4",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "vitest": "^3.2.7"
   }
 }

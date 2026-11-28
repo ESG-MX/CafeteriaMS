@@ -1,0 +1,40 @@
+{
+  "_nota": "Formatos de captura de comanda. FUENTE ÚNICA: la lee el formulario (client/src/config/comandaProfiles.js) y la validación del POST (server/lib/comandaProfiles.js). Antes eran dos archivos con los obligatorios copiados a mano. Un perfil describe QUÉ CAMPOS se capturan y nada más; lo pactado con UNA unidad va en una columna de clients (auto_meal, manages_diets). Ver CLAUDE.md → Personalización por cliente.",
+
+  "profiles": {
+    "simple": {
+      "label": "Simple (piso + dieta)",
+      "hint": "Piso + dietas, cada una con su comentario. Es el formato estándar de comedor/hospital.",
+      "fields": [
+        { "key": "bed", "type": "bed", "label": "Número de piso", "required": true, "autoFocus": true,
+          "help": "Solo números y letras (máx. 10)." }
+      ]
+    },
+    "detailed": {
+      "label": "Detallada (paciente, nacimiento, consistencia, doble ración…)",
+      "hint": "Captura por paciente + etiquetas imprimibles (ej. Demo Company C).",
+      "fields": [
+        { "key": "patient_name", "type": "text", "label": "Nombre del paciente", "required": true, "full": true, "autoFocus": true, "placeholder": "Nombre completo" },
+        { "key": "birth_date", "type": "birthdate", "label": "Fecha de nacimiento", "required": true },
+        { "key": "department", "type": "select", "label": "Área", "required": true, "keep": true, "optionsRef": "areas" },
+        { "key": "consistency", "type": "select", "label": "Consistencia", "required": true, "full": true, "keep": true, "optionsRef": "consistencias" },
+        { "key": "double", "type": "double", "label": "Doble charola", "full": true,
+          "options": [
+            { "value": "proteina", "label": "proteína" },
+            { "value": "carbohidratos", "label": "carbohidratos" },
+            { "value": "postre", "label": "postre" },
+            { "value": "fruta", "label": "fruta" }
+          ] }
+      ]
+    }
+  },
+
+  "_notaCatalogos": "Catálogos de Demo Company C (del PDF 'Estructura de etiqueta'). Los usan tanto la captura como el alta de pacientes del censo, para que no acaben con listas distintas.",
+  "catalogos": {
+    "areas": [
+      "Agudos Hombres", "Agudos Mujeres", "Clínica Cuidados Cognitivos", "UMAE",
+      "Delegación", "Clínica de Afectivos A", "Clínica de Afectivos B", "Clínica de Ansiedad y Depresión"
+    ],
+    "consistencias": ["Normal", "Blanda", "Picado fino", "Líquida", "Papilla", "Suave"]
+  }
+}

@@ -14,7 +14,7 @@ client/package-lock.json
 .env.local
 server/.env
 
-# Base de datos SQLite local (generada automáticamente en modo demo)
+# Base de datos local (ya no usamos SQLite, pero por si acaso)
 *.db
 *.sqlite
 
@@ -29,3 +29,20 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Excel generado para demos de carga masiva (generar-censo-prueba.js)
+censo-prueba*.xlsx
+demo-tmp.xlsx
+
+# Instalador del puente (.exe de ~25 MB que genera puente-lector/empaquetar.js)
+puente-lector/dist/
+
+# Skill de auditoría de seguridad (instalado con `npx skills add`): infraestructura local, no es del proyecto
+.agents/
+skills-lock.json
+.claude/skills/security-audit/
+
+# CafeteriaMS
+*.key
+certs/*key*.pem
+scripts/sincronizar-sdc/reglas.local.js

@@ -17,22 +17,28 @@ REM 2. Instalar QZ Tray
 echo [2/3] Instalando QZ Tray (sigue el asistente)...
 "%TEMP%\qz-tray-setup.exe"
 
-REM 3. Importar certificado de confianza
+REM 3. QZ Tray confia en el certificado que encuentra como override.crt en su carpeta
 echo [3/3] Configurando certificado CafeteriaMS...
-powershell -Command "certutil -addstore -user Root '%~dp0certs\digital-certificate.txt'" >nul 2>&1
+certutil -delstore -user Root "SDC-GrupoBersa" >nul 2>&1
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    echo Advertencia: ejecuta este archivo como administrador para registrar el certificado.
+    pause
+    exit /b 1
+)
+copy /Y "%~dp0certs\digital-certificate.txt" "%ProgramFiles%\QZ Tray\override.crt" >nul
 if %errorlevel% equ 0 (
-    echo Certificado importado correctamente.
+    echo Certificado registrado. Cierra y vuelve a abrir QZ Tray.
 ) else (
-    echo Advertencia: No se pudo importar el certificado automaticamente.
-    echo Puedes hacerlo manualmente mas tarde.
+    echo ERROR: No se encontro "%ProgramFiles%\QZ Tray". Verifica que QZ Tray quedo instalado.
 )
 
 echo.
 echo =============================================
 echo   Instalacion completada.
-echo   Abre CafeteriaMS en el navegador, intenta
-echo   imprimir y selecciona "Allow" + marca
-echo   "Remember this decision" en QZ Tray.
+echo   Reinicia QZ Tray, abre CafeteriaMS en el
+echo   navegador, intenta imprimir y selecciona
+echo   "Allow" + marca "Remember this decision".
 echo   Despues de eso nunca volvera a preguntar.
 echo =============================================
 pause

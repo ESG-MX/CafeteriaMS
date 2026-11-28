@@ -1,149 +1,157 @@
 const express = require('express');
 const router  = express.Router();
+const { responderError } = require('../lib/errorSeguro');
 const db      = require('../db');
 const { auth, adminOnly, scopeClient } = require('../middleware/auth');
+const { logAudit } = require('../lib/audit');
+const service = require('../services/clients.service');
+const { importWarehouses } = require('../lib/importWarehouses');
+const { tieneEmpresasAsignadas } = require('../lib/permissions');
+const usersRepo = require('../repositories/users.repo');
 
-// Público — solo id y nombre para el dropdown del login
-// Los datos completos (RFC, contacto, etc.) requieren token en GET /:id
+const fail = (res, e) => responderError(res, e)
+const idDe = (req) => Number(req.params.id)
+
+// Público — lo pide el selector del login, sin token. Solo activas.
+// Los datos completos (configuración por unidad) requieren token en GET /:id
 router.get('/', async (req, res) => {
+  try { res.json(await service.list()) } catch (e) { fail(res, e) }
+});
+
+// Las empresas ASIGNADAS a quien las opera de a una (super_consulta): lo que
+// ofrece el cambiador de la barra superior. Va antes de /:id.
+router.get('/mine', auth, async (req, res) => {
+  if (!tieneEmpresasAsignadas(req.user.role))
+    return res.status(403).json({ error: 'Tu perfil no tiene empresas asignadas' })
+  try { res.json(await usersRepo.empresasAsignadas(req.user.id)) } catch (e) { fail(res, e) }
+});
+
+/* Lo que alimenta la pantalla de Clientes de una cuenta de empresas asignadas:
+   las mismas columnas que /all pero SOLO las suyas. Va aparte de /all a
+   propósito: /all sigue reservada a super_admin con `adminOnly`, y así no hay
+   una sola ruta con dos reglas. Se filtra aquí, en el servidor: esconder filas
+   en la pantalla no impide pedirlas. */
+router.get('/mine/all', auth, async (req, res) => {
+  if (!tieneEmpresasAsignadas(req.user.role))
+    return res.status(403).json({ error: 'Tu perfil no tiene empresas asignadas' })
   try {
-    const rows = await db.allAsync('SELECT id, name, active FROM clients WHERE active=1 ORDER BY name');
-    res.json(rows);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    const mias = new Set((await usersRepo.asignacionesDe())
+      .filter(a => a.user_id === req.user.id).map(a => a.client_id))
+    res.json((await service.listAll()).filter(c => mias.has(c.id)))
+  } catch (e) { fail(res, e) }
+});
+
+// Admin — TODAS las empresas (activas e inactivas) para gestionarlas
+router.get('/all', auth, adminOnly, async (req, res) => {
+  try { res.json(await service.listAll()) } catch (e) { fail(res, e) }
 });
 
 router.get('/:id', auth, async (req, res) => {
+  // admin_empresa solo puede ver su propia empresa. Una cuenta de empresas
+  // asignadas ve cualquiera de las suyas (no solo la que tiene en el token):
+  // la pantalla de Clientes las lista todas y abre el detalle de cada una.
   try {
-    // admin_empresa solo puede ver su propia empresa
-    const clientId = scopeClient(req);
-    if (clientId && Number(req.params.id) !== Number(clientId))
-      return res.status(403).json({ error: 'Sin acceso a esta empresa' });
-    const client = await db.getAsync('SELECT * FROM clients WHERE id = ?', [req.params.id]);
-    if (!client) return res.status(404).json({ error: 'Cliente no encontrado' });
-    const services = await db.allAsync(`
-      SELECT cs.*, st.name as service_name, st.price as service_price,
-             st.description as service_description, st.active as service_active
-      FROM client_services cs
-      JOIN service_types st ON cs.service_type_id = st.id
-      WHERE cs.client_id = ? AND cs.active=1`, [req.params.id]);
-    res.json({ ...client, services });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    if (tieneEmpresasAsignadas(req.user.role)) {
+      if (!await usersRepo.estaAsignada(req.user.id, idDe(req)))
+        return res.status(403).json({ error: 'Sin acceso a esta empresa' })
+      return res.json(await service.detail(idDe(req), null))
+    }
+    res.json(await service.detail(idDe(req), scopeClient(req)))
+  } catch (e) { fail(res, e) }
 });
 
 router.post('/', auth, adminOnly, async (req, res) => {
-  const { name, rfc, contact, phone, email } = req.body;
-  if (!name) return res.status(400).json({ error: 'Nombre requerido' });
   try {
-    const r = await db.runAsync(
-      'INSERT INTO clients (name, rfc, contact, phone, email) VALUES (?, ?, ?, ?, ?)',
-      [name, rfc || null, contact || null, phone || null, email || null]
-    );
-    // Número de empleado habilitado por default en cada empresa nueva
-    await db.runAsync(
-      `IF NOT EXISTS (SELECT 1 FROM client_scan_methods WHERE client_id=? AND method='employee_number')
-         INSERT INTO client_scan_methods (client_id, method, enabled) VALUES (?, 'employee_number', 1)`,
-      [r.lastID, r.lastID]
-    );
-    res.json({ id: r.lastID, name });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    const c = await service.create(req.body)
+    logAudit(req, { action: 'client.create', entity_type: 'client', entity_id: c.id, client_id: c.id, summary: `Creó la empresa "${c.name}"` });
+    res.json(c)
+  } catch (e) { fail(res, e) }
+});
+
+// Carga los almacenes del catálogo (whs_clients.json) a la tabla clients.
+// Casa por 'code' (no duplica). Acción deliberada de super_admin.
+router.post('/import-warehouses', auth, adminOnly, async (req, res) => {
+  try { res.json(await importWarehouses(db)) } catch (e) { fail(res, e) }
 });
 
 router.put('/:id', auth, adminOnly, async (req, res) => {
-  const { name, rfc, contact, phone, email, active } = req.body;
   try {
-    await db.runAsync(
-      'UPDATE clients SET name=?, rfc=?, contact=?, phone=?, email=?, active=? WHERE id=?',
-      [name, rfc, contact, phone, email, active ?? 1, req.params.id]
-    );
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    const { name } = await service.update(idDe(req), req.body)
+    logAudit(req, { action: 'client.update', entity_type: 'client', entity_id: idDe(req), client_id: idDe(req), summary: `Editó la empresa "${name}"` });
+    res.json({ ok: true })
+  } catch (e) { fail(res, e) }
 });
 
+// Borrado SUAVE — desactiva (active=0). Reversible, conserva la fila.
 router.delete('/:id', auth, adminOnly, async (req, res) => {
-  await db.runAsync('UPDATE clients SET active = 0 WHERE id = ?', [req.params.id]);
-  res.json({ ok: true });
+  try {
+    const name = await service.deactivate(idDe(req))
+    logAudit(req, { action: 'client.deactivate', entity_type: 'client', entity_id: idDe(req), client_id: idDe(req), summary: `Desactivó la empresa "${name}"` });
+    res.json({ ok: true })
+  } catch (e) { fail(res, e) }
+});
+
+router.put('/:id/reactivate', auth, adminOnly, async (req, res) => {
+  try {
+    const name = await service.reactivate(idDe(req))
+    logAudit(req, { action: 'client.activate', entity_type: 'client', entity_id: idDe(req), client_id: idDe(req), summary: `Reactivó la empresa "${name}"` });
+    res.json({ ok: true })
+  } catch (e) { fail(res, e) }
+});
+
+// Borrado DEFINITIVO — solo si la empresa está vacía. Irreversible.
+router.delete('/:id/permanent', auth, adminOnly, async (req, res) => {
+  try {
+    const name = await service.removePermanently(idDe(req))
+    logAudit(req, { action: 'client.delete', entity_type: 'client', entity_id: idDe(req), client_id: idDe(req), summary: `Eliminó definitivamente la empresa "${name}"` });
+    res.json({ ok: true })
+  } catch (e) { fail(res, e) }
 });
 
 router.post('/:id/services', auth, adminOnly, async (req, res) => {
-  const { service_type_id, daily_limit, weekly_limit } = req.body;
-  try {
-    const r = await db.runAsync(
-      `MERGE INTO client_services AS t
-       USING (SELECT ? AS client_id, ? AS service_type_id,
-                     ? AS daily_limit, ? AS weekly_limit) AS s
-       ON t.client_id = s.client_id AND t.service_type_id = s.service_type_id
-       WHEN MATCHED THEN
-         UPDATE SET daily_limit = s.daily_limit, weekly_limit = s.weekly_limit, active = 1
-       WHEN NOT MATCHED THEN
-         INSERT (client_id, service_type_id, daily_limit, weekly_limit)
-         VALUES (s.client_id, s.service_type_id, s.daily_limit, s.weekly_limit)
-       OUTPUT INSERTED.id AS lastID;`,
-      [req.params.id, service_type_id, daily_limit || 0, weekly_limit || 0]
-    );
-    res.json({ id: r.lastID });
-  } catch (e) { res.status(400).json({ error: e.message }); }
+  try { res.json(await service.setService(idDe(req), req.body)) }
+  catch (e) { responderError(res, e, 400) }
 });
 
 router.delete('/:id/services/:sid', auth, adminOnly, async (req, res) => {
-  await db.runAsync('DELETE FROM client_services WHERE client_id=? AND service_type_id=?', [req.params.id, req.params.sid]);
-  res.json({ ok: true });
+  try {
+    await service.removeService(idDe(req), req.params.sid)
+    res.json({ ok: true })
+  } catch (e) { fail(res, e) }
 });
 
-// ── Configuración general de empresa ─────────────────────────────
-router.put('/:id/settings', auth, adminOnly, async (req, res) => {
-  const { silent_print, timezone_offset } = req.body
-  if (silent_print === undefined && timezone_offset === undefined)
-    return res.status(400).json({ error: 'Se requiere al menos un campo: silent_print, timezone_offset' })
-  try {
-    if (silent_print !== undefined)
-      await db.runAsync('UPDATE clients SET silent_print=? WHERE id=?', [silent_print ? 1 : 0, req.params.id])
-    if (timezone_offset !== undefined)
-      await db.runAsync('UPDATE clients SET timezone_offset=? WHERE id=?', [Number(timezone_offset), req.params.id])
-    res.json({ ok: true })
-  } catch (e) { res.status(500).json({ error: e.message }) }
+// ── Configuración de operación (horarios, impresión, facturación…) ────────
+// Quién puede tocar cada ajuste lo decide AJUSTES en el servicio.
+router.put('/:id/settings', auth, async (req, res) => {
+  try { res.json(await service.saveSettings(req.user, idDe(req), req.body)) }
+  catch (e) { fail(res, e) }
 })
 
-// ── Métodos de cobro ──────────────────────────────────────────────
-const ALL_METHODS = [
-  { key: 'rfid',            label: 'RFID / Tarjeta',      icon: '📡' },
-  { key: 'employee_number', label: 'Número de Empleado',   icon: '🔢' },
-  { key: 'biometric',       label: 'Biométrico',           icon: '👆' },
-]
-
-// GET métodos de una empresa — devuelve los 3 siempre con su estado
+// ── Métodos de cobro ──────────────────────────────────────────────────────
+/* 🔒 Mismo alcance que GET /:id: super_admin ve cualquiera; una cuenta de empresas
+   asignadas, las suyas; las demás, solo la de su token. Antes bastaba con tener
+   sesión para leer los métodos de cobro de cualquier empresa. */
 router.get('/:id/scan-methods', auth, async (req, res) => {
   try {
-    const rows = await db.allAsync(
-      'SELECT method, enabled FROM client_scan_methods WHERE client_id=?',
-      [req.params.id]
-    )
-    const map = Object.fromEntries(rows.map(r => [r.method, r.enabled]))
-    const result = ALL_METHODS.map(m => ({
-      ...m,
-      enabled: map[m.key] ?? 0
-    }))
-    res.json(result)
-  } catch (e) { res.status(500).json({ error: e.message }) }
+    if (req.user.role !== 'super_admin') {
+      if (tieneEmpresasAsignadas(req.user.role)) {
+        if (!await usersRepo.estaAsignada(req.user.id, idDe(req)))
+          return res.status(403).json({ error: 'Sin acceso a esta empresa' })
+      } else if (Number(scopeClient(req)) !== idDe(req)) {
+        return res.status(403).json({ error: 'Sin acceso a esta empresa' })
+      }
+    }
+    res.json(await service.scanMethods(idDe(req)))
+  } catch (e) { fail(res, e) }
 })
 
-// PUT habilitar/deshabilitar un método
 router.put('/:id/scan-methods/:method', auth, adminOnly, async (req, res) => {
   const { enabled } = req.body
-  const validMethods = ALL_METHODS.map(m => m.key)
-  if (!validMethods.includes(req.params.method))
-    return res.status(400).json({ error: 'Método inválido' })
   try {
-    await db.runAsync(
-      `MERGE INTO client_scan_methods AS t
-       USING (SELECT ? AS client_id, ? AS method, ? AS enabled) AS s
-       ON t.client_id = s.client_id AND t.method = s.method
-       WHEN MATCHED THEN UPDATE SET enabled = s.enabled
-       WHEN NOT MATCHED THEN INSERT (client_id, method, enabled)
-         VALUES (s.client_id, s.method, s.enabled);`,
-      [req.params.id, req.params.method, enabled ? 1 : 0]
-    )
+    await service.setScanMethod(idDe(req), req.params.method, enabled)
+    logAudit(req, { action: 'scanmethod.update', entity_type: 'client', entity_id: idDe(req), client_id: idDe(req), summary: `Método de cobro "${req.params.method}" ${enabled ? 'activado' : 'desactivado'}` })
     res.json({ ok: true })
-  } catch (e) { res.status(500).json({ error: e.message }) }
+  } catch (e) { fail(res, e) }
 })
 
 module.exports = router;

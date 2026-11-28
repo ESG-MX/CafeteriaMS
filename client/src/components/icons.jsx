@@ -28,10 +28,53 @@ export function BuildingIcon() {
   )
 }
 
+// Caja/paquete — productos de tiendita (retail)
+export function BoxIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+    </svg>
+  )
+}
+
+// Carrito — punto de venta (retail)
+export function CartIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+    </svg>
+  )
+}
+
+// Etiqueta — menús del día (retail)
+export function TagIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5a2 2 0 011.414.586l7 7a2 2 0 010 2.828l-5 5a2 2 0 01-2.828 0l-7-7A2 2 0 013 7V5a2 2 0 012-2z" />
+    </svg>
+  )
+}
+
 export function ForkIcon() {
   return (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h18M3 8.5c0 2 1 3.5 3 4.5v8m15-8.5c0 2-1 3.5-3 4.5v8M12 7v14" />
+    </svg>
+  )
+}
+
+export function UtensilsIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v6a2 2 0 002 2v10M7 3v5M9 3v6a2 2 0 01-2 2M17 3c-1.66 0-3 2.24-3 5s1.34 4 3 4m0 0v7m0-7V3" />
+    </svg>
+  )
+}
+
+export function DietIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.5-2.5-5-2-6 .5-.8 2 .2 5 2 7 1 1.1 2.5 2 4 2s3-.9 4-2c1.8-2 2.8-5 2-7-1-2.5-4.5-3-6-.5zM12 8V4m0 0c.3-1.2 1.4-2 2.7-2" />
     </svg>
   )
 }

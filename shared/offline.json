@@ -1,0 +1,5 @@
+{
+  "_nota": "Cuánto aguanta una terminal de cobro SIN ENLACE. Un solo número, leído por los dos lados: el cliente lo usa para envejecer la copia local (client/src/utils/copiaLocal.js) y el servidor para la gracia de renovación de las cuentas de kiosco (server/middleware/auth.js). Si divergieran, la terminal diría 'tengo datos buenos' y pediría contraseña al mismo tiempo — dos límites distintos para la misma promesa.",
+  "diasSinEnlace": 7,
+  "_porQue7": "Empleados, servicios y horarios no cambian a diario, así que una copia de una semana sigue sirviendo. Pasado ese punto, alguien dado de baja seguiría comiendo y una máquina incomunicada siete días debe volver a autenticarse con una persona enfrente."
+}

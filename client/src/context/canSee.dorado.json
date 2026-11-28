@@ -1,0 +1,901 @@
+{
+ "_lee_esto": [
+  "REFERENCIA CONGELADA de lo que canSee() decidía ANTES de moverlo a shared/modulos.json (commit 55b30e6, 10-oct-2026).",
+  "Para cada rol x tipo de unidad (un solo módulo) x banderas manages_diets/uses_census, las pantallas visibles.",
+  "Lo usa permissions.dual.test.js: mover las reglas a datos NO debe cambiar lo que ve ninguna unidad de un solo módulo.",
+  "NO se regenera a la ligera: si un caso cambia a propósito, actualízalo aquí Y en la matriz de permissions.test.js, y revisa el diff.",
+  "No cubre sesiones SIN tipo de unidad (ver permissions.dual.test.js) ni unidades duales: esas son nuevas, no hay \"antes\".",
+  "⚠️ ACTUALIZADO A PROPÓSITO (oct-2026): la Cocina del hospital dejó de ser `scanner`-en-hospital y pasó a su propio rol `cocina`.",
+  "   Cambiaron los 4 casos de scanner x hospital (de [cocina] a []) y se agregaron los 12 del rol `cocina`. Los demás siguen siendo el antes."
+ ],
+ "casos": [
+  {
+   "rol": "super_admin",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "historial",
+    "reportes",
+    "scanner",
+    "servicios",
+    "usuarios"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "historial",
+    "reportes",
+    "scanner",
+    "servicios",
+    "usuarios"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "historial",
+    "reportes",
+    "scanner",
+    "servicios",
+    "usuarios"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "historial",
+    "reportes",
+    "scanner",
+    "servicios",
+    "usuarios"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "cocina",
+    "comandas",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "extraordinarios",
+    "historial",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "servicios",
+    "usuarios",
+    "vales"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "censo",
+    "clientes",
+    "cocina",
+    "comandas",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "extraordinarios",
+    "historial",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "servicios",
+    "usuarios",
+    "vales"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "cocina",
+    "comandas",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "extraordinarios",
+    "historial",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "servicios",
+    "usuarios",
+    "vales"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "censo",
+    "clientes",
+    "cocina",
+    "comandas",
+    "configuracion",
+    "consumo",
+    "dashboard",
+    "dietas",
+    "empleados",
+    "extraordinarios",
+    "historial",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "servicios",
+    "usuarios",
+    "vales"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "corte",
+    "dashboard",
+    "empleados",
+    "historial",
+    "pos",
+    "productos",
+    "reportes",
+    "tickets",
+    "usuarios",
+    "ventas"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "corte",
+    "dashboard",
+    "empleados",
+    "historial",
+    "pos",
+    "productos",
+    "reportes",
+    "tickets",
+    "usuarios",
+    "ventas"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "corte",
+    "dashboard",
+    "empleados",
+    "historial",
+    "pos",
+    "productos",
+    "reportes",
+    "tickets",
+    "usuarios",
+    "ventas"
+   ]
+  },
+  {
+   "rol": "super_admin",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "clientes",
+    "configuracion",
+    "consumo",
+    "corte",
+    "dashboard",
+    "empleados",
+    "historial",
+    "pos",
+    "productos",
+    "reportes",
+    "tickets",
+    "usuarios",
+    "ventas"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados",
+    "servicios"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados",
+    "servicios"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados",
+    "servicios"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados",
+    "servicios"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "comandas",
+    "dashboard",
+    "extraordinarios",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "censo",
+    "comandas",
+    "dashboard",
+    "extraordinarios",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "comandas",
+    "dashboard",
+    "dietas",
+    "extraordinarios",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "censo",
+    "comandas",
+    "dashboard",
+    "dietas",
+    "extraordinarios",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados"
+   ]
+  },
+  {
+   "rol": "admin_empresa",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "bitacora",
+    "consumo",
+    "dashboard",
+    "empleados"
+   ]
+  },
+  {
+   "rol": "scanner",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "scanner"
+   ]
+  },
+  {
+   "rol": "scanner",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "scanner"
+   ]
+  },
+  {
+   "rol": "scanner",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "scanner"
+   ]
+  },
+  {
+   "rol": "scanner",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "scanner"
+   ]
+  },
+  {
+   "rol": "scanner",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "scanner",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "cocina"
+   ]
+  },
+  {
+   "rol": "cocina",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "cocina"
+   ]
+  },
+  {
+   "rol": "cocina",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "cocina"
+   ]
+  },
+  {
+   "rol": "cocina",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "cocina"
+   ]
+  },
+  {
+   "rol": "cocina",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": []
+  },
+  {
+   "rol": "cocina",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": []
+  },
+  {
+   "rol": "comandas",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "comandas",
+    "dashboard",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "censo",
+    "comandas",
+    "dashboard",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "comandas",
+    "dashboard",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "censo",
+    "comandas",
+    "dashboard",
+    "historial-comandas"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "comandas",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "dashboard"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes",
+    "scanner"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "comedor",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes",
+    "scanner"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes",
+    "scanner"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "comedor",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes",
+    "scanner"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "cocina",
+    "configuracion",
+    "dashboard",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "vales"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "hospital",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "cocina",
+    "configuracion",
+    "dashboard",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "vales"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "cocina",
+    "configuracion",
+    "dashboard",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "vales"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "hospital",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "cocina",
+    "configuracion",
+    "dashboard",
+    "historial-comandas",
+    "recepcion",
+    "reportes",
+    "vales"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 0,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "retail",
+   "manages_diets": 0,
+   "uses_census": 1,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 0,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes"
+   ]
+  },
+  {
+   "rol": "adc",
+   "tipo": "retail",
+   "manages_diets": 1,
+   "uses_census": 1,
+   "ve": [
+    "configuracion",
+    "dashboard",
+    "historial",
+    "reportes"
+   ]
+  }
+ ]
+}

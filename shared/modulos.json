@@ -1,0 +1,69 @@
+{
+  "_lee_esto": [
+    "FUENTE ÚNICA de qué MÓDULOS tiene una unidad y qué PANTALLAS ofrece cada uno.",
+    "La leen los dos lados, igual que permissions.json:",
+    "  · client/src/context/modulos.js  (import)",
+    "  · server/lib/modulos.js          (require)",
+    "",
+    "Una unidad (`clients.type`) es un CONJUNTO de módulos guardado como texto",
+    "canónico: 'comedor' | 'hospital' | 'comedor,hospital' | 'retail'. Ordenado,",
+    "sin espacios. Las unidades de un solo módulo no cambian de valor.",
+    "",
+    "El código NO pregunta `type === 'hospital'`: pregunta si la unidad OFRECE una",
+    "pantalla, o si tiene un módulo mediante tiene()/M.HOSPITAL. Cualquier valor",
+    "suelto escrito a mano es justo lo que este archivo existe para evitar.",
+    "",
+    "Pantalla visible = la ve el ROL (permissions.json) Y la unidad la ofrece",
+    "(aquí) Y, si la pantalla lo pide, la unidad tiene la bandera (`requiere`).",
+    "La unidad ofrece la UNIÓN de sus módulos: una unidad 'comedor,hospital' ofrece",
+    "lo de los dos sin escribir una sola regla para ese caso.",
+    "",
+    "⚠️ Al agregar una PANTALLA: permissions.json primero (catálogo y roles) y",
+    "AQUÍ después, en el módulo que la ofrece o en `transversales`. Una pantalla",
+    "en ningún lado no la ve nadie y NO truena en build; modulos.test.js lo reclama.",
+    "Al agregar un MÓDULO: este archivo, y revisar que el texto canónico más largo",
+    "quepa en clients.type (NVARCHAR(20))."
+  ],
+
+  "modulos": {
+    "comedor": {
+      "nota": "Cobro de comidas a la plantilla de la empresa: Scanner, empleados, servicios contratados y los reportes de consumo (purchases).",
+      "features": ["scanner", "servicios", "empleados", "consumo", "historial"]
+    },
+    "hospital": {
+      "nota": "Comandas de pacientes: captura, censo, vales, cocina, recepción de charolas e historial de comandas. 'dietas' lo ofrece el módulo pero cada unidad la enciende con manages_diets (ver `requiere`).",
+      "features": ["comandas", "censo", "vales", "cocina", "recepcion", "extraordinarios", "historial-comandas", "dietas"]
+    },
+    "retail": {
+      "nota": "Tiendita: POS, productos, ventas, tickets y corte de turno. Pick & Go lee clients.type='retail' con IGUALDAD, por eso retail va siempre solo (ver `exclusivos`).",
+      "features": ["pos", "productos", "ventas", "tickets", "corte", "empleados", "consumo", "historial"],
+      "notas": [
+        "⚠️ DECISIÓN ABIERTA: 'empleados', 'consumo' e 'historial' aparecen aquí porque HOY canSee() no los esconde en retail (la matriz de permissions.test.js lo fija: admin_empresa·retail ve empleados y consumo). Leen datos de comedor que una tiendita no genera. Se conservan tal cual para que mover las reglas a datos NO cambie el comportamiento; quitarlos es una decisión aparte."
+      ]
+    }
+  },
+
+  "exclusivos": ["retail"],
+
+  "transversales": ["dashboard", "clientes", "usuarios", "bitacora", "reportes", "configuracion"],
+
+  "sin_modulo": ["menus"],
+
+  "requiere": {
+    "censo": "uses_census",
+    "dietas": "manages_diets"
+  },
+
+  "ve_ademas": {
+    "super_admin": {
+      "comedor": ["dietas"],
+      "hospital": ["servicios", "dietas", "empleados", "consumo", "historial"]
+    },
+    "super_consulta": {
+      "comedor": ["dietas", "historial-comandas"],
+      "hospital": ["servicios", "dietas", "empleados", "consumo", "historial"]
+    }
+  },
+
+  "_nota_ve_ademas": "Pantallas que un ROL ve aunque la unidad no las ofrezca, y SIN pedir la bandera de `requiere`. Hoy solo super_admin, que opera unidades de los tres tipos: conserva servicios, empleados, consumo e historial en hospital, y dietas en comedor y hospital (el catálogo global es suyo, con o sin manages_diets). No incluye retail: ahí servicios y dietas siguen ocultas para todos. Solo puede nombrar pantallas que el rol ya tiene en permissions.json."
+}

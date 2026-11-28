@@ -1,0 +1,50 @@
+[
+  {
+    "code": "DEMOA01",
+    "name": "Demo Company A",
+    "type": "comedor",
+    "group": "Demo Company A",
+    "state": "Ciudad de México",
+    "locality": "Coyoacán"
+  },
+  {
+    "code": "DEMOB01",
+    "name": "Demo Company B",
+    "type": "comedor",
+    "group": "Demo Company B",
+    "state": "Estado de México",
+    "locality": "Toluca"
+  },
+  {
+    "code": "DEMOC01",
+    "name": "Demo Company C",
+    "type": "hospital",
+    "group": "Hospital Demo C",
+    "state": "Jalisco",
+    "locality": "Guadalajara"
+  },
+  {
+    "code": "DEMOD01",
+    "name": "Demo Company D",
+    "type": "comedor",
+    "group": "Demo Company D",
+    "state": "Nuevo León",
+    "locality": "Monterrey"
+  },
+  {
+    "code": "DEMOE01",
+    "name": "Demo Company E",
+    "type": "hospital",
+    "group": "Hospitales Demo",
+    "state": "Puebla",
+    "locality": "Puebla"
+  },
+  {
+    "code": "DEMOF01",
+    "name": "Demo Hospital F",
+    "type": "hospital",
+    "group": "Hospitales Demo",
+    "state": "Querétaro",
+    "locality": "Querétaro"
+  }
+]
