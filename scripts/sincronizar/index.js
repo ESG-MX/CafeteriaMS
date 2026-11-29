@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Trae el código de SDC a CafeteriaMS: copia, renombra, parcha y verifica que no quede nada prohibido.
-// Uso: npm run sincronizar-sdc -- <ruta-a-SDC> [commit] [--forzar]
+// Trae el código del repositorio base a CafeteriaMS: copia, renombra, parcha y verifica que no quede nada prohibido.
+// Uso: npm run sincronizar -- <ruta-al-repo-base> [commit] [--forzar]
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -37,21 +37,22 @@ function buscarProhibidos(ruta, texto, prohibidos) {
 async function main() {
   const args = process.argv.slice(2);
   const forzar = args.includes('--forzar');
-  const [rutaSdc, rev = 'HEAD'] = args.filter(a => !a.startsWith('--'));
-  if (!rutaSdc) throw new Error('Uso: npm run sincronizar-sdc -- <ruta-a-SDC> [commit] [--forzar]');
+  const [rutaBase, rev = 'HEAD'] = args.filter(a => !a.startsWith('--'));
+  if (!rutaBase) throw new Error('Uso: npm run sincronizar -- <ruta-al-repo-base> [commit] [--forzar]');
   if (!fs.existsSync(RUTA_REGLAS))
     throw new Error(`Falta ${path.relative(RAIZ, RUTA_REGLAS)} (no va en git). Créalo a partir de reglas.ejemplo.js.`);
 
-  const { REEMPLAZOS, PROHIBIDOS } = require(RUTA_REGLAS);
-  const { EXCLUIR, CONSERVAR, CRUDOS, PARCHES, PARCHES_BINARIOS, IGNORAR_EN_GIT } = require('./parches');
+  const { REEMPLAZOS, PROHIBIDOS, EXCLUIR: EXCLUIR_LOCAL = [] } = require(RUTA_REGLAS);
+  const { EXCLUIR: EXCLUIR_BASE, CONSERVAR, CRUDOS, PARCHES, PARCHES_BINARIOS, IGNORAR_EN_GIT } = require('./parches');
+  const EXCLUIR = [...EXCLUIR_BASE, ...EXCLUIR_LOCAL];
   const aplicar = aplicador(REEMPLAZOS);
 
   const sucio = git(RAIZ, ['status', '--porcelain', '--untracked-files=no'], 'utf8').trim();
   if (sucio && !forzar)
     throw new Error('CafeteriaMS tiene cambios sin commit. Haz commit primero, o usa --forzar si sabes que se pueden sobrescribir.');
 
-  const commit = git(rutaSdc, ['rev-parse', rev], 'utf8').trim();
-  const archivos = git(rutaSdc, ['ls-tree', '-r', '--name-only', commit], 'utf8').split('\n').filter(Boolean);
+  const commit = git(rutaBase, ['rev-parse', rev], 'utf8').trim();
+  const archivos = git(rutaBase, ['ls-tree', '-r', '--name-only', commit], 'utf8').split('\n').filter(Boolean);
   const ctx = { raiz: RAIZ, aqui: AQUI, aplicar, leer: r => fs.readFileSync(path.join(RAIZ, r)) };
 
   const salida = new Map();
@@ -61,7 +62,7 @@ async function main() {
     if (coincide(origen, EXCLUIR)) continue;
     const destino = aplicar(origen);
     if (coincide(destino, CONSERVAR)) continue;
-    let contenido = git(rutaSdc, ['cat-file', '--filters', `${commit}:${origen}`]);
+    let contenido = git(rutaBase, ['cat-file', '--filters', `${commit}:${origen}`]);
 
     if (PARCHES_BINARIOS[destino]) {
       contenido = await PARCHES_BINARIOS[destino](contenido, ctx);
@@ -76,7 +77,7 @@ async function main() {
   }
 
   const sinUsar = [...Object.keys(PARCHES), ...Object.keys(PARCHES_BINARIOS)].filter(p => !parchesUsados.has(p));
-  if (sinUsar.length) throw new Error(`Parches sin archivo en SDC (¿se movió?): ${sinUsar.join(', ')}`);
+  if (sinUsar.length) throw new Error(`Parches sin archivo en el repo base (¿se movió?): ${sinUsar.join(', ')}`);
 
   const gi = salida.get('.gitignore')?.toString('utf8') ?? '';
   const faltan = IGNORAR_EN_GIT.filter(l => !gi.split(/\r?\n/).includes(l));
@@ -102,7 +103,7 @@ async function main() {
   const hallazgos = [...revisar].flatMap(r => buscarProhibidos(r, salida.get(r).toString('utf8'), PROHIBIDOS));
   fs.writeFileSync(ESTADO, JSON.stringify({ commit, fecha: new Date().toISOString(), archivos: [...salida.keys()].sort() }, null, 2) + '\n');
 
-  console.log(`SDC ${commit.slice(0, 7)} → ${salida.size} archivos (${nuevos} nuevos, ${cambiados} cambiados, ${borrados.length} borrados)`);
+  console.log(`Base ${commit.slice(0, 7)} → ${salida.size} archivos (${nuevos} nuevos, ${cambiados} cambiados, ${borrados.length} borrados)`);
   if (tocados.length + borrados.length <= 40) [...tocados, ...borrados.map(r => `D ${r}`)].forEach(l => console.log('  ' + l));
   if (hallazgos.length) {
     console.error(`\n${hallazgos.length} línea(s) con texto prohibido. Agrega reglas en reglas.local.js y vuelve a correr:\n`);

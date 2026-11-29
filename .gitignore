@@ -45,4 +45,4 @@ skills-lock.json
 # CafeteriaMS
 *.key
 certs/*key*.pem
-scripts/sincronizar-sdc/reglas.local.js
+scripts/sincronizar/reglas.local.js

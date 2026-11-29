@@ -19,7 +19,7 @@ echo [2/3] Instalando QZ Tray (sigue el asistente)...
 
 REM 3. QZ Tray confia en el certificado que encuentra como override.crt en su carpeta
 echo [3/3] Configurando certificado CafeteriaMS...
-certutil -delstore -user Root "SDC-GrupoBersa" >nul 2>&1
+certutil -delstore -user Root 68c6c78e74f20a26dcc805008a4a96ea15039e22 >nul 2>&1
 net session >nul 2>&1
 if %errorlevel% neq 0 (
     echo Advertencia: ejecuta este archivo como administrador para registrar el certificado.

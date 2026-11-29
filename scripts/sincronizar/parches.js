@@ -1,4 +1,4 @@
-// Qué se trae de SDC, qué es propio de CafeteriaMS y los ajustes que no son solo renombrar.
+// Qué se trae del repo base, qué es propio de CafeteriaMS y los ajustes que no son solo renombrar.
 // Las rutas de CONSERVAR, PARCHES y PARCHES_BINARIOS son las de CafeteriaMS (ya renombradas).
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +12,6 @@ const EXCLUIR = [
   'certs/',
   'instalar-qz-tray.bat',
   /^[^/]*(seed|prueba|diag|copiar)[^/]*\.js$/,
-  'client/public/SDC_Logo_Gb.png',
 ];
 
 const CONSERVAR = [
@@ -21,7 +20,7 @@ const CONSERVAR = [
   '.github/',
   'certs/',
   'instalar-qz-tray.bat',
-  'scripts/sincronizar-sdc/',
+  'scripts/sincronizar/',
   'client/tailwind.config.js',
   'client/public/favicon.svg',
   'client/public/logo-horizontal.png',
@@ -40,11 +39,11 @@ const CRUDOS = [
 const IGNORAR_EN_GIT = [
   '*.key',
   'certs/*key*.pem',
-  'scripts/sincronizar-sdc/reglas.local.js',
+  'scripts/sincronizar/reglas.local.js',
 ];
 
 function exigir(texto, patron, reemplazo, que) {
-  if (!patron.test(texto)) throw new Error(`Parche sin efecto: ${que}. SDC cambió ese código; revisa scripts/sincronizar-sdc/parches.js.`);
+  if (!patron.test(texto)) throw new Error(`Parche sin efecto: ${que}. El repo base cambió ese código; revisa scripts/sincronizar/parches.js.`);
   return texto.replace(patron, () => reemplazo);
 }
 
@@ -72,7 +71,7 @@ const PARCHES = {
   'package.json': t => {
     const pkg = JSON.parse(t);
     pkg.name = 'cafeteria-ms';
-    pkg.scripts = { ...pkg.scripts, 'sincronizar-sdc': 'node scripts/sincronizar-sdc' };
+    pkg.scripts = { ...pkg.scripts, sincronizar: 'node scripts/sincronizar' };
     return JSON.stringify(pkg, null, 2) + '\n';
   },
 };

@@ -50,18 +50,3 @@ QZ firma cada trabajo de impresión. La firma se hace en el navegador para que e
 3. En cada terminal se corre `instalar-qz-tray.bat` **como administrador**: instala QZ Tray y registra el certificado como `override.crt`.
 
 Sin la variable, la app imprime con el diálogo del navegador.
-
-## Sincronizar con SDC
-
-CafeteriaMS se genera a partir de SDC con un script repetible que copia el código, cambia marca, roles y nombres, aplica los ajustes propios de CafeteriaMS y falla si queda algún texto prohibido:
-
-```bash
-npm run sincronizar-sdc -- "<ruta-a-SDC>" [commit]
-```
-
-- Pide el árbol limpio (haz commit antes); `--forzar` lo omite.
-- `scripts/sincronizar-sdc/reglas.local.js` tiene los reemplazos con los nombres reales y **no va en git**. Para crearlo en otra máquina, parte de `reglas.ejemplo.js`.
-- `scripts/sincronizar-sdc/parches.js` dice qué se excluye, qué archivos son propios de CafeteriaMS (logos, catálogo de almacenes, certificado, este README) y los ajustes de código.
-- El último commit sincronizado queda en `scripts/sincronizar-sdc/ultima-sincronizacion.json`.
-
-Después de sincronizar: `npm install`, `npm test` y `npm run build`.
